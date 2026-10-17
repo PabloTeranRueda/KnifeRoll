@@ -1,9 +1,11 @@
 mod model;
+mod enums;
 
-use model::product::{Product, Byproduct, ByproductType};
+use model::{product::Product, byproduct::Byproduct};
+use enums::byproduct_type_enum::ByproductTypeEnum;
 
 fn main() {
-    let byproducts = Byproduct::new(ByproductType::Ingredients,"Lomos",2);
+    let byproducts = Byproduct::new(ByproductTypeEnum::Ingredients,"Lomos",2);
     let mut product = Product::new("Merluza",2,10,);
 
     product.append_byproduct(byproducts);
