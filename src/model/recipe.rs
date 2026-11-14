@@ -1,4 +1,4 @@
-use crate::model::recipe_ingredient::{StoredRecipeIngredient};
+use crate::model::recipe_ingredient::{RecipeIngredient};
 // Recipe retrieved from DB (get)
 pub struct StoredRecipe{
     pub id:i32,
@@ -17,6 +17,6 @@ pub struct Recipe{
     pub id:i32,
     pub name:String,
     pub instructions:String,
-    pub recipe_ingredients_list:Vec<StoredRecipeIngredient>
+    pub recipe_ingredients_list:Vec<RecipeIngredient>
 }
 

@@ -49,18 +49,6 @@ impl RecipeRepository {
     }
 
     pub async fn create_one(&self, recipe:NewRecipe) -> Result<i32, sqlx::Error> {
-            // TODO: This should go to service layer
-        // match self.find_by_name(name.clone()).await {
-        //     Ok(_) => {
-        //         return Err(sqlx::Error::Protocol(
-        //             "Recipe already exists".to_string()
-        //         ));
-        //     }    
-        //     Err(sqlx::Error::RowNotFound) => {
-        //         // Recipe doesn't exist; continue with INSERT
-        //     }
-        //     Err(error) => return Err(error),
-        // }
 
         let result = sqlx::query!(
             r#"
@@ -77,18 +65,6 @@ impl RecipeRepository {
     }
 
     pub async fn update_one(&self, recipe:StoredRecipe) -> Result<bool, sqlx::Error> {
-            // TODO: This should go to service layer
-        // match self.find_by_id(id).await {
-        //     Ok(_) => {
-        //     // Recipe exists; continue with UPDATE
-        //     }    
-        //     Err(sqlx::Error::RowNotFound) => {
-        //         return Err(sqlx::Error::Protocol(
-        //             "Recipe does not exist".to_string()
-        //         ));
-        //     }
-        //     Err(error) => return Err(error),
-        // }
 
         let result = sqlx::query!(
             r#"
@@ -107,18 +83,6 @@ impl RecipeRepository {
     }
     
     pub async fn delete_one(&self, recipe:StoredRecipe) -> Result<bool, sqlx::Error> {
-            // TODO: This should go to service layer
-        // match self.find_by_id(id).await {
-        //     Ok(_) => {
-        //     // Recipe exists; continue with DELETE
-        //     }    
-        //     Err(sqlx::Error::RowNotFound) => {
-        //         return Err(sqlx::Error::Protocol(
-        //             "Recipe does not exist".to_string()
-        //         ));
-        //     }
-        //     Err(error) => return Err(error),
-        // }
 
         let result = sqlx::query!(
             r#"

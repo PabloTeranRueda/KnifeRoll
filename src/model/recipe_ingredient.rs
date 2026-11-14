@@ -1,4 +1,5 @@
 use sqlx::types::Decimal;
+use crate::model::ingredient::StoredIngredient;
 
 // Recipe ingredient row already stored in DB (get)
 pub struct StoredRecipeIngredient{
@@ -15,4 +16,12 @@ pub struct NewRecipeIngredient{
     pub ingredient_id:i32,
     pub quantity:Decimal,
     pub unit:String
+}
+
+// Representation of a record of recipe's ingredient with whole ingredient object
+pub struct RecipeIngredient {
+    pub id: i32,
+    pub ingredient: StoredIngredient,
+    pub quantity: Decimal,
+    pub unit: String,
 }

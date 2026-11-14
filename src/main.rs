@@ -1,6 +1,7 @@
 mod enums;
 mod model;
 mod repository;
+mod services;
 
 use model::{product::Product, byproduct::Byproduct};
 use enums::byproduct_type_enum::ByproductTypeEnum;

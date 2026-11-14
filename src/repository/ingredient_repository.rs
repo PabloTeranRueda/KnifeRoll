@@ -95,18 +95,6 @@ impl IngredientRepository {
     }
 
     pub async fn create_one(&self, ingredient:NewIngredient) -> Result<i32, sqlx::Error> {
-            // TODO: This should go to service layer
-        // match self.find_by_name(ingredient.name.clone()).await {
-        //     Ok(_) => {
-        //         return Err(sqlx::Error::Protocol(
-        //             "Ingredient already exists".to_string()
-        //         ));
-        //     }    
-        //     Err(sqlx::Error::RowNotFound) => {
-        //         // Ingredient doesn't exist; continue with INSERT
-        //     }
-        //     Err(error) => return Err(error),
-        // }
 
         let ingredient_type:String = ingredient.ingredient_type.into();
 
@@ -125,18 +113,6 @@ impl IngredientRepository {
     }
 
     pub async fn update_one(&self, ingredient:StoredIngredient) -> Result<bool, sqlx::Error> {
-            // TODO: This should go to service layer
-        // match self.find_by_id(id).await {
-        //     Ok(_) => {
-        //     // Ingredient exists; continue with UPDATE
-        //     }    
-        //     Err(sqlx::Error::RowNotFound) => {
-        //         return Err(sqlx::Error::Protocol(
-        //             "Ingredient does not exist".to_string()
-        //         ));
-        //     }
-        //     Err(error) => return Err(error),
-        // }
 
         let ingredient_type:String = ingredient.ingredient_type.into();
 
@@ -156,18 +132,6 @@ impl IngredientRepository {
     }
     
     pub async fn delete_one(&self, ingredient:StoredIngredient) -> Result<bool, sqlx::Error> {
-            // TODO: This should go to service layer
-        // match self.find_by_id(id).await {
-        //     Ok(_) => {
-        //     // Ingredient exists; continue with DELETE
-        //     }    
-        //     Err(sqlx::Error::RowNotFound) => {
-        //         return Err(sqlx::Error::Protocol(
-        //             "Ingredient does not exist".to_string()
-        //         ));
-        //     }
-        //     Err(error) => return Err(error),
-        // }
 
         let result = sqlx::query!(
             r#"
