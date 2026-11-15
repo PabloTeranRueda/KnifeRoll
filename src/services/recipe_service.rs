@@ -1,15 +1,20 @@
 use crate::{model::{
+                ingredient::NewIngredient, 
                 recipe::{
+                        IncomingRecipe,
                         NewRecipe,
                         Recipe,
                         StoredRecipe
-                    },
-                recipe_ingredient::RecipeIngredient
+                        },
+                recipe_ingredient::{
+                        NewRecipeIngredient,
+                        RecipeIngredient
+                        }
                 },
             repository::{
-                    ingredient_repository::IngredientRepository,
-                    recipe_ingredient_repository::RecipeIngredientRepository,
-                    recipe_repository::RecipeRepository
+                ingredient_repository::IngredientRepository,
+                recipe_ingredient_repository::RecipeIngredientRepository,
+                recipe_repository::RecipeRepository
                 }
             };
 
@@ -127,47 +132,141 @@ impl RecipeService {
             - check if they exist
             - create/update/delete the corresponding relationships in recipe_ingredients table
     */
-    pub async fn create_recipe(&self, recipe:NewRecipe) -> Result<i32, sqlx::Error> {
+    pub async fn create(&self, recipe:IncomingRecipe) -> Result<Recipe, sqlx::Error> {
+        let id_recipe:i32;
+        let mut id_ingredient:i32;
+        // Check if recipe exists
         match self.recipe_repository.find_by_name(recipe.name.clone()).await {
-            Ok(_) => {
-                return Err(sqlx::Error::Protocol(
-                    "Recipe already exists".to_string()
-                ));
+            Ok(recipe) => {
+                //Recipe already exists
+                id_recipe = recipe.id;
             }    
             Err(sqlx::Error::RowNotFound) => {
-                self.recipe_repository.create_one(recipe).await
+                id_recipe = self.recipe_repository.create_one(NewRecipe { name: recipe.name, instructions: recipe.instructions}).await?;
+
             }
             Err(error) => return Err(error),
         }
-        
+
+        for record in recipe.recipe_ingredients_list{
+            // Check if all ingredients exist
+            match self.ingredient_repository.find_by_name(record.ingredient.name.clone()).await {
+                Ok(ingredient) => {
+                    // Ingredient already exists
+                    id_ingredient = ingredient.id
+                }    
+                Err(sqlx::Error::RowNotFound) => {
+                    id_ingredient = self.ingredient_repository.create_one(
+                                                    NewIngredient {
+                                                                            name: record.ingredient.name.clone(),
+                                                                            ingredient_type: record.ingredient.ingredient_type
+                                                                        }
+                                                                    ).await?;
+                }
+                Err(error) => return Err(error),
+            }
+            // Check if recipe-ingredient relation exist
+            match self.recipe_ingredient_repository.find_all_by_recipe_and_ingredient(id_recipe,id_ingredient).await {
+                Ok(_) => {
+                    // Record already exists
+                }    
+                Err(sqlx::Error::RowNotFound) => {
+                    self.recipe_ingredient_repository.create_one(
+                        NewRecipeIngredient{
+                                                            recipe_id:id_recipe,
+                                                            ingredient_id:id_ingredient,
+                                                            quantity:record.quantity, 
+                                                            unit:record.unit
+                                                        }).await;
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(self.find_one_by_id(id_recipe).await?)
     }
 
-    pub async fn update_recipe(&self, recipe:StoredRecipe) -> Result<bool, sqlx::Error> {
-        match self.recipe_repository.find_by_id(recipe.id).await {
-            Ok(_) => {
-                self.recipe_repository.update_one(recipe).await
-            }    
-            Err(sqlx::Error::RowNotFound) => {
-                return Err(sqlx::Error::Protocol(
-                    "Recipe does not exist".to_string()
-                ));
+    pub async fn update(&self, recipe: IncomingRecipe) -> Result<Recipe, sqlx::Error> {
+
+        let id_recipe:i32;
+        let mut id_ingredient:i32;
+
+        // Check if recipe exists
+        match self.recipe_repository.find_by_name(recipe.name.clone()).await {
+            Ok(existing_recipe) => {
+                id_recipe = existing_recipe.id;
+
+                // Update recipe information
+                let updated_object = StoredRecipe{id:id_recipe,name:recipe.name,instructions:recipe.instructions};
+                self.recipe_repository.update_one(updated_object).await?;
             }
+
+            Err(sqlx::Error::RowNotFound) => {
+                return Err(sqlx::Error::RowNotFound);
+            }
+
             Err(error) => return Err(error),
         }
+
+        //Delete existing recipe-ingredient relationships
+        self.recipe_ingredient_repository
+            .delete_all_by_recipe(id_recipe)
+            .await?;
+
+
+
+        for record in recipe.recipe_ingredients_list{
+            // Check if all ingredients exist
+            match self.ingredient_repository.find_by_name(record.ingredient.name.clone()).await {
+                Ok(ingredient) => {
+                    // Ingredient already exists
+                    id_ingredient = ingredient.id
+                }    
+                Err(sqlx::Error::RowNotFound) => {
+                    id_ingredient = self.ingredient_repository.create_one(
+                                                    NewIngredient {
+                                                                            name: record.ingredient.name.clone(),
+                                                                            ingredient_type: record.ingredient.ingredient_type
+                                                                        }
+                                                                    ).await?;
+                }
+                Err(error) => return Err(error),
+            }
+
+            // Insert all relationships
+            self.recipe_ingredient_repository.create_one(
+                                    NewRecipeIngredient{
+                                                                        recipe_id:id_recipe,
+                                                                        ingredient_id:id_ingredient,
+                                                                        quantity:record.quantity, 
+                                                                        unit:record.unit
+                                                                    }).await;
+        }
+
+        // Return the updated recipe
+        Ok(self.find_one_by_id(id_recipe).await?)
     }
 
-    pub async fn delete_recipe(&self, recipe:StoredRecipe) -> Result<bool, sqlx::Error> {
-        match self.recipe_repository.find_by_id(recipe.id).await {
-            Ok(_) => {
-                self.recipe_repository.delete_one(recipe).await
-            }    
-            Err(sqlx::Error::RowNotFound) => {
-                return Err(sqlx::Error::Protocol(
-                    "Recipe does not exist".to_string()
-                ));
+    pub async fn delete(&self, recipe:StoredRecipe) -> Result<bool, sqlx::Error> {
+        // Check if recipe exists
+        match self.recipe_repository.find_by_name(recipe.name.clone()).await {
+            Ok(existing_recipe) => {
+
+                //Delete existing recipe-ingredient relationships
+                self.recipe_ingredient_repository
+                    .delete_all_by_recipe(existing_recipe.id)
+                    .await?;
+
+                // Delete recipe
+                self.recipe_repository.delete_one(existing_recipe.id);
             }
+
+            Err(sqlx::Error::RowNotFound) => {
+                return Err(sqlx::Error::RowNotFound);
+            }
+
             Err(error) => return Err(error),
         }
+        Ok(true)
     }
 
 }

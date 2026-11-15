@@ -18,3 +18,9 @@ pub struct NewIngredient{
     pub name:String,
     pub ingredient_type:IngredientTypeEnum
 }
+
+pub struct IncomingIngredient{
+    // Ingredient incoming from request
+    pub name:String,
+    pub ingredient_type:IngredientTypeEnum
+}

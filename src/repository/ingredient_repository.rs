@@ -131,14 +131,14 @@ impl IngredientRepository {
         Ok(result.rows_affected() == 1)
     }
     
-    pub async fn delete_one(&self, ingredient:StoredIngredient) -> Result<bool, sqlx::Error> {
+    pub async fn delete_one(&self, ingredient_id:i32) -> Result<bool, sqlx::Error> {
 
         let result = sqlx::query!(
             r#"
                 DELETE FROM ingredients
                 WHERE id = ?
             "#,
-            ingredient.id
+            ingredient_id
         )
         .execute(&self.pool)
         .await?;

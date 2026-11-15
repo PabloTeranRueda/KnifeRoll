@@ -25,7 +25,7 @@ impl IngredientService {
         self.ingredient_repository.find_all().await
     }
     
-    pub async fn create_recipe(&self, ingredient:NewIngredient) -> Result<i32, sqlx::Error> {
+    pub async fn create(&self, ingredient:NewIngredient) -> Result<i32, sqlx::Error> {
         match self.ingredient_repository.find_by_name(ingredient.name.clone()).await {
             Ok(_) => {
                 return Err(sqlx::Error::Protocol(
@@ -40,7 +40,7 @@ impl IngredientService {
         
     }
 
-    pub async fn update_recipe(&self, ingredient:StoredIngredient) -> Result<bool, sqlx::Error> {
+    pub async fn update(&self, ingredient:StoredIngredient) -> Result<bool, sqlx::Error> {
         match self.ingredient_repository.find_by_id(ingredient.id).await {
             Ok(_) => {
                 self.ingredient_repository.update_one(ingredient).await
@@ -54,10 +54,10 @@ impl IngredientService {
         }
     }
 
-    pub async fn delete_recipe(&self, ingredient:StoredIngredient) -> Result<bool, sqlx::Error> {
+    pub async fn delete(&self, ingredient:StoredIngredient) -> Result<bool, sqlx::Error> {
         match self.ingredient_repository.find_by_id(ingredient.id).await {
             Ok(_) => {
-                self.ingredient_repository.delete_one(ingredient).await
+                self.ingredient_repository.delete_one(ingredient.id).await
             }    
             Err(sqlx::Error::RowNotFound) => {
                 return Err(sqlx::Error::Protocol(
