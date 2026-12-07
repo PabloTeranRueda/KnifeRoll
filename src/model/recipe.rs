@@ -1,4 +1,6 @@
-use crate::model::recipe_ingredient::{RecipeIngredient,IncomingRecipeIngredient};
+use serde::{Deserialize, Serialize};
+
+use crate::model::recipe_ingredient::{RecipeIngredient};
 // Recipe retrieved from DB (get)
 pub struct StoredRecipe{
     pub id:i32,
@@ -13,15 +15,10 @@ pub struct NewRecipe{
 }
 
 // Recipe with all ingredients. This is a joined information from tables 'recipes' and 'recipes-ingredients'
+#[derive(Serialize)]
 pub struct Recipe{
     pub id:i32,
     pub name:String,
     pub instructions:String,
     pub recipe_ingredients_list:Vec<RecipeIngredient>
-}
-
-pub struct IncomingRecipe{
-    pub name:String,
-    pub instructions:String,
-    pub recipe_ingredients_list:Vec<IncomingRecipeIngredient>
 }

@@ -1,7 +1,7 @@
 use crate::{model::{
+                dto::recipe_dto::IncomingRecipe,
                 ingredient::NewIngredient, 
                 recipe::{
-                        IncomingRecipe,
                         NewRecipe,
                         Recipe,
                         StoredRecipe
@@ -124,14 +124,6 @@ impl RecipeService {
 
     }
     
-
-    /*
-    TODO: Right now only the recipe is created/updated/deleted.
-        We also need to:
-            - receive the ingredients
-            - check if they exist
-            - create/update/delete the corresponding relationships in recipe_ingredients table
-    */
     pub async fn create(&self, recipe:IncomingRecipe) -> Result<Recipe, sqlx::Error> {
         let id_recipe:i32;
         let mut id_ingredient:i32;
@@ -197,7 +189,8 @@ impl RecipeService {
 
                 // Update recipe information
                 let updated_object = StoredRecipe{id:id_recipe,name:recipe.name,instructions:recipe.instructions};
-                self.recipe_repository.update_one(updated_object).await?;
+                let recipe_update = self.recipe_repository.update_one(updated_object).await?;
+                if  !recipe_update{return Err(sqlx::Error::RowNotFound);}
             }
 
             Err(sqlx::Error::RowNotFound) => {
@@ -246,18 +239,23 @@ impl RecipeService {
         Ok(self.find_one_by_id(id_recipe).await?)
     }
 
-    pub async fn delete(&self, recipe:StoredRecipe) -> Result<bool, sqlx::Error> {
+    pub async fn delete(&self, recipe:String) -> Result<Recipe, sqlx::Error> {
         // Check if recipe exists
-        match self.recipe_repository.find_by_name(recipe.name.clone()).await {
+        match self.find_one_by_name(recipe.clone()).await {
             Ok(existing_recipe) => {
-
                 //Delete existing recipe-ingredient relationships
                 self.recipe_ingredient_repository
                     .delete_all_by_recipe(existing_recipe.id)
                     .await?;
 
                 // Delete recipe
-                self.recipe_repository.delete_one(existing_recipe.id);
+                let deletion = self.recipe_repository.delete_one(existing_recipe.id).await?;
+                if deletion {
+                    Ok(existing_recipe)         
+                } else {
+                    Err(sqlx::Error::RowNotFound)
+                    }
+
             }
 
             Err(sqlx::Error::RowNotFound) => {
@@ -266,7 +264,6 @@ impl RecipeService {
 
             Err(error) => return Err(error),
         }
-        Ok(true)
     }
 
 }

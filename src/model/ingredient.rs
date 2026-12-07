@@ -1,3 +1,5 @@
+use serde::Serialize;
+
 use crate::enums::ingredient_type_enum::IngredientTypeEnum;
 
 pub struct RawStoredIngredient{
@@ -6,6 +8,8 @@ pub struct RawStoredIngredient{
     pub name:String,
     pub ingredient_type:String
 }
+
+#[derive(Serialize)]
 pub struct StoredIngredient{
     // Ingredient retrieved from DB, with type already converted into Enum
     pub id:i32,
@@ -15,12 +19,6 @@ pub struct StoredIngredient{
 
 pub struct NewIngredient{
     // Ingredient to be inserted (Post)
-    pub name:String,
-    pub ingredient_type:IngredientTypeEnum
-}
-
-pub struct IncomingIngredient{
-    // Ingredient incoming from request
     pub name:String,
     pub ingredient_type:IngredientTypeEnum
 }

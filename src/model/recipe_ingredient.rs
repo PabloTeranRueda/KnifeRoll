@@ -1,5 +1,6 @@
+use serde::Serialize;
 use sqlx::types::Decimal;
-use crate::model::ingredient::{StoredIngredient,IncomingIngredient};
+use crate::model::ingredient::{StoredIngredient};
 
 // Recipe ingredient row already stored in DB (get)
 pub struct StoredRecipeIngredient{
@@ -19,16 +20,10 @@ pub struct NewRecipeIngredient{
 }
 
 // Representation of a record of recipe's ingredient with whole ingredient object
+#[derive(Serialize)]
 pub struct RecipeIngredient {
     pub id: i32,
     pub ingredient: StoredIngredient,
-    pub quantity: Decimal,
-    pub unit: String,
-}
-
-// Representation of an incoming record of recipe's ingredient
-pub struct IncomingRecipeIngredient {
-    pub ingredient: IncomingIngredient,
     pub quantity: Decimal,
     pub unit: String,
 }

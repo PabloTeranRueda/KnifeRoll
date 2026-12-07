@@ -1,5 +1,4 @@
-use crate::{model::ingredient::{NewIngredient, StoredIngredient}, 
-            repository::ingredient_repository::IngredientRepository
+use crate::{model::{dto::ingredient_dto::IncomingIngredient, ingredient::{NewIngredient, StoredIngredient}}, repository::ingredient_repository::IngredientRepository
         };
 
 pub struct IngredientService {
@@ -25,7 +24,7 @@ impl IngredientService {
         self.ingredient_repository.find_all().await
     }
     
-    pub async fn create(&self, ingredient:NewIngredient) -> Result<i32, sqlx::Error> {
+    pub async fn create(&self, ingredient:IncomingIngredient) -> Result<StoredIngredient, sqlx::Error> {
         match self.ingredient_repository.find_by_name(ingredient.name.clone()).await {
             Ok(_) => {
                 return Err(sqlx::Error::Protocol(
@@ -33,17 +32,26 @@ impl IngredientService {
                 ));
             }    
             Err(sqlx::Error::RowNotFound) => {
-                self.ingredient_repository.create_one(ingredient).await
+                let id = self.ingredient_repository.create_one(NewIngredient { name: (ingredient.name.clone()), ingredient_type: (ingredient.ingredient_type)}).await?;
+                self.ingredient_repository.find_by_id(id).await
             }
             Err(error) => return Err(error),
         }
         
     }
 
-    pub async fn update(&self, ingredient:StoredIngredient) -> Result<bool, sqlx::Error> {
-        match self.ingredient_repository.find_by_id(ingredient.id).await {
-            Ok(_) => {
-                self.ingredient_repository.update_one(ingredient).await
+    pub async fn update(&self, ingredient:IncomingIngredient) -> Result<StoredIngredient, sqlx::Error> {
+        match self.ingredient_repository.find_by_name(ingredient.name.clone()).await {
+            Ok(existing_ingredient) => {
+                // TODO: Possible conflict with ingredient_type enum because we are creating storedIngredient from string
+                let updated_object = StoredIngredient{id:existing_ingredient.id, name:ingredient.name, ingredient_type:ingredient.ingredient_type};
+                let update = self.ingredient_repository.update_one(updated_object).await?;
+                if update {
+                    self.find_one_by_id(existing_ingredient.id).await         
+                } else {
+                    Err(sqlx::Error::RowNotFound)
+                    }
+
             }    
             Err(sqlx::Error::RowNotFound) => {
                 return Err(sqlx::Error::Protocol(
@@ -54,10 +62,16 @@ impl IngredientService {
         }
     }
 
-    pub async fn delete(&self, ingredient:StoredIngredient) -> Result<bool, sqlx::Error> {
-        match self.ingredient_repository.find_by_id(ingredient.id).await {
-            Ok(_) => {
-                self.ingredient_repository.delete_one(ingredient.id).await
+    pub async fn delete(&self, ingredient:IncomingIngredient) -> Result<StoredIngredient, sqlx::Error> {
+        match self.ingredient_repository.find_by_name(ingredient.name.clone()).await {
+            Ok(existing_ingredient) => {
+                let deletion = self.ingredient_repository.delete_one(existing_ingredient.id).await?;
+                if deletion {
+                    Ok(existing_ingredient)         
+                } else {
+                    Err(sqlx::Error::RowNotFound)
+                    }
+
             }    
             Err(sqlx::Error::RowNotFound) => {
                 return Err(sqlx::Error::Protocol(
