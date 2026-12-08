@@ -157,79 +157,20 @@ impl RecipeService {
         Ok(self.find_one_by_id(result).await?)
     }
 
-    pub async fn update(&self, recipe: IncomingRecipe) -> Result<Recipe, sqlx::Error> {
-        let id_recipe: i32;
-        let mut id_ingredient: i32;
-
+    pub async fn update(&self, id: i32, recipe: IncomingRecipe) -> Result<Recipe, sqlx::Error> {
+        let result: i32;
         // Check if recipe exists
-        match self
-            .recipe_repository
-            .find_by_name(recipe.name.clone())
-            .await
-        {
-            Ok(existing_recipe) => {
-                id_recipe = existing_recipe.id;
-
-                // Update recipe information
-                let updated_object = StoredRecipe {
-                    id: id_recipe,
-                    name: recipe.name,
-                    instructions: recipe.instructions,
-                };
-                let recipe_update = self.recipe_repository.update_one(updated_object).await?;
-                if !recipe_update {
-                    return Err(sqlx::Error::RowNotFound);
-                }
+        match self.recipe_repository.find_by_id(id).await {
+            Ok(_) => {
+                result = self.recipe_repository.update_one(id, recipe).await?;
             }
-
             Err(sqlx::Error::RowNotFound) => {
                 return Err(sqlx::Error::RowNotFound);
             }
-
             Err(error) => return Err(error),
         }
 
-        //Delete existing recipe-ingredient relationships
-        self.recipe_ingredient_repository
-            .delete_all_by_recipe(id_recipe)
-            .await?;
-
-        for record in recipe.recipe_ingredients_list {
-            // Check if all ingredients exist
-            match self
-                .ingredient_repository
-                .find_by_name(record.ingredient.name.clone())
-                .await
-            {
-                Ok(ingredient) => {
-                    // Ingredient already exists
-                    id_ingredient = ingredient.id
-                }
-                Err(sqlx::Error::RowNotFound) => {
-                    id_ingredient = self
-                        .ingredient_repository
-                        .create_one(NewIngredient {
-                            name: record.ingredient.name.clone(),
-                            ingredient_type: record.ingredient.ingredient_type,
-                        })
-                        .await?;
-                }
-                Err(error) => return Err(error),
-            }
-
-            // Insert all relationships
-            self.recipe_ingredient_repository
-                .create_one(NewRecipeIngredient {
-                    recipe_id: id_recipe,
-                    ingredient_id: id_ingredient,
-                    quantity: record.quantity,
-                    unit: record.unit,
-                })
-                .await;
-        }
-
-        // Return the updated recipe
-        Ok(self.find_one_by_id(id_recipe).await?)
+        Ok(self.find_one_by_id(result).await?)
     }
 
     pub async fn delete(&self, recipe: String) -> Result<Recipe, sqlx::Error> {

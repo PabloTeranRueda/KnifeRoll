@@ -128,24 +128,102 @@ impl RecipeRepository {
         Ok(recipe_as_ingredient_result)
     }
 
-    pub async fn update_one(&self, recipe: StoredRecipe) -> Result<bool, sqlx::Error> {
-        let result = sqlx::query!(
+    pub async fn update_one(&self, id: i32, recipe: IncomingRecipe) -> Result<i32, sqlx::Error> {
+        let mut tx = self.pool.begin().await?;
+
+        // Find recipe by id
+        let recipe_as_ingredient = sqlx::query_as!(
+            StoredRecipe,
             r#"
-                UPDATE recipes
-                SET name = ?, instructions = ?
-                WHERE id = ?
+                SELECT recipes.id, ingredients.name, recipes.instructions
+                FROM recipes
+                INNER JOIN ingredients ON recipes.id = ingredients.id
+                WHERE recipes.id = ?
+            "#,
+            id
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        // Update recipe as ingredient
+        let recipe_as_ingredient_update_result = sqlx::query!(
+            r#"
+                UPDATE ingredients
+                SET name = ?
+                WHERE id = ? AND type = 'RECIPE'
             "#,
             recipe.name,
-            recipe.instructions,
-            recipe.id
+            id
         )
-        .execute(&self.pool)
+        .execute(&mut *tx)
+        .await?;
+        // Update recipe in recipes table
+        let recipe_as_recipe_update_result = sqlx::query!(
+            r#"
+                UPDATE recipes
+                SET instructions = ?
+                WHERE id = ?
+            "#,
+            recipe.instructions,
+            id
+        )
+        .execute(&mut *tx)
         .await?;
 
-        Ok(result.rows_affected() == 1)
+        // Delete all relations
+        let delete_relationships_result = sqlx::query!(
+            r#"
+                DELETE FROM recipes_ingredients
+                WHERE recipe_id = ?
+            "#,
+            id
+        )
+        .execute(&mut *tx)
+        .await?;
+
+        // Create all relations
+        for relation_row in recipe.recipe_ingredients_list {
+            // Check if ingredient exists or raise error
+            let ingredient_type: String = relation_row.ingredient.ingredient_type.clone().into();
+            match sqlx::query!(
+                r#"
+                    SELECT id
+                    FROM ingredients
+                    WHERE name = ? AND type = ?
+                "#,
+                &relation_row.ingredient.name,
+                ingredient_type
+            )
+            .fetch_optional(&mut *tx)
+            .await?
+            {
+                Some(ingredient_record) => {
+                    // Ingredient exists. Create relationship
+                    sqlx::query!(
+                                r#"
+                                    INSERT INTO recipes_ingredients (recipe_id, ingredient_id, quantity, unit)
+                                    VALUES (?, ?, ?, ?)
+                                "#,
+                                id,
+                                ingredient_record.id,
+                                relation_row.quantity,
+                                relation_row.unit
+                            )
+                            .execute(&mut *tx)
+                            .await?;
+                }
+                None => {
+                    // Item does not exist
+                    return Err(sqlx::Error::RowNotFound);
+                }
+            }
+        }
+
+        tx.commit().await?;
+
+        Ok(id)
     }
 
-    pub async fn delete_one(&self, recipe_id: i32) -> Result<bool, sqlx::Error> {
+    pub async fn delete_one(&self, recipe_id: i32) -> Result<i32, sqlx::Error> {
         let result = sqlx::query!(
             r#"
                 DELETE FROM recipes
